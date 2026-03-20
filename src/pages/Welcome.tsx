@@ -1,9 +1,40 @@
 
+import { useState, useEffect } from "react";
+import { format } from "date-fns";
+import { zhCN } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowRight, Sparkles, Zap, Shield, Users } from "lucide-react";
+import { ArrowRight, Sparkles, Zap, Shield, Users, Clock, Calendar, Sun, Moon } from "lucide-react";
+import { useTheme } from "next-themes";
+import { cn } from "@/lib/utils";
 
 const Welcome = () => {
+  const [currentTime, setCurrentTime] = useState(new Date());
+  const { theme, setTheme } = useTheme();
+
+  // 实时更新时钟
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  // 获取问候语
+  const getGreeting = () => {
+    const hour = currentTime.getHours();
+    if (hour >= 5 && hour < 12) return "早上好";
+    if (hour >= 12 && hour < 14) return "中午好";
+    if (hour >= 14 && hour < 18) return "下午好";
+    return "晚上好";
+  };
+
+  // 切换主题
+  const toggleTheme = () => {
+    setTheme(theme === "dark" ? "light" : "dark");
+  };
+
   const features = [
     {
       icon: Zap,
@@ -24,6 +55,40 @@ const Welcome = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background via-background to-muted/20">
+      {/* 顶部导航栏 */}
+      <header className="sticky top-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-sm">
+        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-primary" />
+            <span className="font-bold text-foreground">Welcome</span>
+          </div>
+          
+          <div className="flex items-center gap-4">
+            {/* 实时时钟 */}
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/50 text-sm">
+              <Clock className="h-4 w-4 text-muted-foreground" />
+              <span className="font-mono text-foreground">
+                {format(currentTime, "HH:mm:ss")}
+              </span>
+            </div>
+            
+            {/* 主题切换按钮 */}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleTheme}
+              className="h-9 w-9"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-5 w-5" />
+              ) : (
+                <Moon className="h-5 w-5" />
+              )}
+            </Button>
+          </div>
+        </div>
+      </header>
+
       {/* 英雄区域 */}
       <section className="relative overflow-hidden">
         {/* 装饰性背景元素 */}
@@ -32,7 +97,7 @@ const Welcome = () => {
           <div className="absolute bottom-20 right-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl" />
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 py-24 sm:py-32">
+        <div className="max-w-7xl mx-auto px-4 py-16 sm:py-24">
           <div className="text-center space-y-8">
             {/* 徽章 */}
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium">
@@ -42,8 +107,8 @@ const Welcome = () => {
 
             {/* 主标题 */}
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground tracking-tight">
-              开启您的
-              <span className="block text-primary">精彩旅程</span>
+              {getGreeting()}，
+              <span className="block text-primary">开启精彩旅程</span>
             </h1>
 
             {/* 副标题 */}
@@ -61,6 +126,40 @@ const Welcome = () => {
               <Button size="lg" variant="outline" className="w-full sm:w-auto text-base px-8">
                 了解更多
               </Button>
+            </div>
+
+            {/* 时间和日期卡片 */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl mx-auto pt-8">
+              <Card className="bg-card/50 backdrop-blur border-border/50">
+                <CardHeader className="pb-2">
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Clock className="h-4 w-4" />
+                    <span className="text-sm">当前时间</span>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold font-mono text-foreground">
+                    {format(currentTime, "HH:mm:ss")}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-card/50 backdrop-blur border-border/50">
+                <CardHeader className="pb-2">
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Calendar className="h-4 w-4" />
+                    <span className="text-sm">今天日期</span>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold text-foreground">
+                    {format(currentTime, "M 月 d 日", { locale: zhCN })}
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    {format(currentTime, "EEEE", { locale: zhCN })}
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           </div>
         </div>
@@ -82,7 +181,10 @@ const Welcome = () => {
             {features.map((feature, index) => (
               <Card
                 key={index}
-                className="group hover:shadow-lg transition-all duration-300 hover:-translate-y-1 border-border/50"
+                className={cn(
+                  "group hover:shadow-lg transition-all duration-300 hover:-translate-y-1 border-border/50",
+                  "bg-card/80 backdrop-blur"
+                )}
               >
                 <CardHeader className="space-y-4">
                   <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
@@ -103,8 +205,18 @@ const Welcome = () => {
 
       {/* 页脚 */}
       <footer className="py-8 border-t border-border/50">
-        <div className="max-w-7xl mx-auto px-4 text-center text-muted-foreground text-sm">
-          <p>© 2024 欢迎页面。保留所有权利.</p>
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-2 text-muted-foreground text-sm">
+              <Sparkles className="h-4 w-4" />
+              <span>© 2024 欢迎页面。保留所有权利.</span>
+            </div>
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <span className="hidden sm:inline">
+                最后更新：{format(currentTime, "yyyy-MM-dd HH:mm")}
+              </span>
+            </div>
+          </div>
         </div>
       </footer>
     </div>
